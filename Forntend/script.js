@@ -1,306 +1,357 @@
 
-/* =====================================
+/* ==========================================
    AAIM - ARJUN'S AI MODEL
-   SKY BLUE & BLACK THEME
-===================================== */
-
-@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700&display=swap');
+   AI ENGINE + CONVERSATION MEMORY
+========================================== */
 
 
-/* GLOBAL SETTINGS */
+// 1. GEMINI CONFIGURATION
 
-* {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-    font-family: 'Orbitron', sans-serif;
-}
+const API_KEY = "PASTE_YOUR_GEMINI_API_KEY_HERE";
 
-:root {
-    --bg: #050B14;
-    --panel: #0B1928;
-    --blue: #38BDF8;
-    --blue-light: #7DD3FC;
-    --blue-glow: rgba(56, 189, 248, 0.45);
-    --text: #E2E8F0;
-    --muted: #94A3B8;
-    --green: #4ADE80;
-    --red: #F87171;
-    --border: rgba(56, 189, 248, 0.35);
-}
+const MODEL = "gemini-3.8-flash";
+
+const API_URL =
+`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`;
 
 
-/* BODY */
+// 2. DOM ELEMENTS
 
-body {
-    background: var(--bg);
-    color: var(--blue);
-    padding: 20px;
-    min-height: 100vh;
-    overflow-x: hidden;
-}
+const chat = document.getElementById("chat");
+const input = document.getElementById("msg");
+const sendBtn = document.getElementById("send");
 
 
-/* HEADER */
+// 3. MEMORY CONFIGURATION
 
-header {
-    text-align: center;
-    margin-top: 15px;
-}
+const MEMORY_KEY = "aaim_conversation_v1";
 
-header h1 {
-    font-size: 38px;
-    letter-spacing: 8px;
-    color: var(--blue);
-    text-shadow:
-        0 0 10px var(--blue-glow),
-        0 0 25px var(--blue-glow);
-}
+const MAX_MESSAGES = 20;
 
-header p {
-    font-size: 11px;
-    letter-spacing: 4px;
-    margin-top: 8px;
-    color: var(--muted);
-}
+let conversation = [];
 
-header small {
-    display: block;
-    margin-top: 10px;
-    font-size: 9px;
-    letter-spacing: 2px;
-    color: var(--blue-light);
-    opacity: 0.7;
-}
+let isThinking = false;
 
 
-/* AI CORE */
+// 4. LOAD SAVED MEMORY
 
-.core {
-    position: relative;
-    width: 170px;
-    height: 170px;
-    margin: 35px auto 20px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
+function loadMemory() {
 
-.ring {
-    position: absolute;
-    border: 2px solid var(--blue);
-    border-radius: 50%;
-    box-shadow:
-        0 0 12px var(--blue-glow),
-        inset 0 0 12px var(--blue-glow);
-}
+    try {
 
-.r1 {
-    inset: 0;
-    border-top-color: transparent;
-    animation: spin 4s linear infinite;
-}
+        const saved = localStorage.getItem(MEMORY_KEY);
 
-.r2 {
-    inset: 20px;
-    border-bottom-color: transparent;
-    border-left-color: var(--blue-light);
-    animation: spin 2.5s linear infinite reverse;
-}
+        conversation = saved ? JSON.parse(saved) : [];
 
-.center {
-    position: absolute;
-    width: 35px;
-    height: 35px;
-    background: var(--blue);
-    border-radius: 50%;
-    box-shadow:
-        0 0 15px var(--blue),
-        0 0 35px var(--blue);
-    animation: pulse 1.5s ease-in-out infinite;
-}
+        if (!Array.isArray(conversation)) {
+            conversation = [];
+        }
 
+    } catch (error) {
 
-/* CORE ANIMATIONS */
+        conversation = [];
 
-@keyframes spin {
-    to {
-        transform: rotate(360deg);
-    }
-}
+        console.error("Memory loading error:", error);
 
-@keyframes pulse {
-    50% {
-        opacity: 0.4;
-        transform: scale(0.8);
-    }
-}
-
-.core-text {
-    text-align: center;
-    font-size: 11px;
-    letter-spacing: 3px;
-    color: var(--blue-light);
-    text-shadow: 0 0 10px var(--blue-glow);
-}
-
-
-/* SYSTEM STATUS */
-
-.status {
-    border: 1px solid var(--border);
-    background: var(--panel);
-    padding: 15px;
-    margin: 25px 0;
-    border-radius: 12px;
-    box-shadow: 0 0 15px rgba(56, 189, 248, 0.05);
-}
-
-.status h2 {
-    font-size: 13px;
-    letter-spacing: 2px;
-    margin-bottom: 14px;
-    color: var(--blue);
-}
-
-.row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-size: 10px;
-    margin: 12px 0;
-    color: var(--text);
-}
-
-.on {
-    color: var(--green);
-}
-
-.off {
-    color: var(--red);
-}
-
-
-/* CHAT WINDOW */
-
-.chat {
-    border: 1px solid var(--border);
-    background: rgba(11, 25, 40, 0.65);
-    height: 280px;
-    overflow-y: auto;
-    padding: 12px;
-    font-size: 12px;
-    border-radius: 12px;
-    scroll-behavior: smooth;
-}
-
-.msg {
-    margin: 10px 0;
-    padding: 12px;
-    border-left: 3px solid var(--blue);
-    background: rgba(56, 189, 248, 0.08);
-    border-radius: 5px;
-    line-height: 1.8;
-    overflow-wrap: anywhere;
-    color: var(--text);
-}
-
-.msg.user {
-    border-left-color: #E2E8F0;
-    background: rgba(226, 232, 240, 0.07);
-}
-
-
-/* INPUT AREA */
-
-.input-area {
-    display: flex;
-    gap: 8px;
-    margin-top: 15px;
-    padding-bottom: 20px;
-}
-
-input {
-    flex: 1;
-    min-width: 0;
-    background: var(--panel);
-    border: 1px solid var(--blue);
-    border-radius: 8px;
-    color: var(--text);
-    padding: 13px;
-    font-size: 11px;
-    outline: none;
-}
-
-input:focus {
-    box-shadow: 0 0 12px var(--blue-glow);
-}
-
-input::placeholder {
-    color: var(--muted);
-}
-
-button {
-    background: var(--blue);
-    color: #020617;
-    border: none;
-    border-radius: 8px;
-    padding: 12px 17px;
-    font-weight: bold;
-    font-size: 11px;
-    cursor: pointer;
-    transition: 0.2s;
-}
-
-button:active {
-    transform: scale(0.96);
-    box-shadow: 0 0 15px var(--blue);
-}
-
-
-/* MOBILE RESPONSIVENESS */
-
-@media (max-width: 380px) {
-
-    body {
-        padding: 14px;
     }
 
-    header h1 {
-        font-size: 30px;
-    }
-
-    .core {
-        width: 145px;
-        height: 145px;
-    }
-
-    .row {
-        font-size: 9px;
-    }
-
-    button {
-        padding: 10px;
-    }
 }
 
 
-/* SCROLLBAR */
+// 5. SAVE MEMORY
 
-.chat::-webkit-scrollbar {
-    width: 4px;
+function saveMemory() {
+
+    try {
+
+        conversation = conversation.slice(-MAX_MESSAGES);
+
+        localStorage.setItem(
+            MEMORY_KEY,
+            JSON.stringify(conversation)
+        );
+
+    } catch (error) {
+
+        console.error("Memory saving error:", error);
+
+    }
+
 }
 
-.chat::-webkit-scrollbar-thumb {
-    background: var(--blue);
-    border-radius: 10px;
+
+// 6. DISPLAY MESSAGE
+
+function add(text, who) {
+
+    const d = document.createElement("div");
+
+    d.className = "msg " + who;
+
+    d.innerText = text;
+
+    chat.appendChild(d);
+
+    chat.scrollTop = chat.scrollHeight;
+
+    return d;
+
 }
 
 
-/* SELECTION */
+// 7. RESTORE CHAT HISTORY
 
-::selection {
-    background: var(--blue);
-    color: #000;
+function restoreChat() {
+
+    chat.innerHTML = "";
+
+    if (conversation.length === 0) {
+
+        add(
+            "AAIM: Good day, Arjun! I am ready to assist you.",
+            "ai"
+        );
+
+        return;
+
+    }
+
+    conversation.forEach(message => {
+
+        const name =
+            message.role === "user" ? "YOU" : "AAIM";
+
+        const who =
+            message.role === "user" ? "user" : "ai";
+
+        add(name + ": " + message.parts[0].text, who);
+
+    });
+
 }
+
+
+// 8. SEND MESSAGE TO GEMINI
+
+async function askAAIM() {
+
+    const text = input.value.trim();
+
+    if (!text || isThinking) return;
+
+    if (
+        !API_KEY ||
+        API_KEY === "PASTE_YOUR_GEMINI_API_KEY_HERE"
+    ) {
+
+        add("AAIM: API key is not configured.", "ai");
+
+        return;
+
+    }
+
+    isThinking = true;
+
+    sendBtn.disabled = true;
+
+    input.disabled = true;
+
+    // Display user message
+
+    add("YOU: " + text, "user");
+
+    input.value = "";
+
+    // Loading indicator
+
+    const loading = add(
+        "AAIM: Thinking...",
+        "ai"
+    );
+
+    try {
+
+        // Prepare conversation context
+
+        const contents = [
+            ...conversation,
+            {
+                role: "user",
+                parts: [{ text: text }]
+            }
+        ];
+
+        const response = await fetch(API_URL, {
+
+            method: "POST",
+
+            headers: {
+                "Content-Type": "application/json",
+                "x-goog-api-key": API_KEY
+            },
+
+            body: JSON.stringify({
+
+                systemInstruction: {
+                    parts: [{
+                        text:
+                        "You are AAIM, Arjun's personal AI assistant. " +
+                        "Address him as Arjun or Sir when appropriate. " +
+                        "Be intelligent, helpful, friendly and concise. " +
+                        "Use previous conversation messages to understand context."
+                    }]
+                },
+
+                contents: contents,
+
+                generationConfig: {
+                    temperature: 0.7,
+                    maxOutputTokens: 2048
+                }
+
+            })
+
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+
+            throw new Error(
+                data.error?.message ||
+                "Gemini API error: " + response.status
+            );
+
+        }
+
+        const answer = data.candidates?.[0]?.content?.parts
+            ?.map(part => part.text || "")
+            .join("")
+            .trim();
+
+        if (!answer) {
+
+            throw new Error(
+                "No response received from Gemini."
+            );
+
+        }
+
+        // Remove loading message
+
+        loading.remove();
+
+        // Display AI response
+
+        add("AAIM: " + answer, "ai");
+
+        // Save both sides of conversation
+
+        conversation.push(
+            {
+                role: "user",
+                parts: [{ text: text }]
+            },
+            {
+                role: "model",
+                parts: [{ text: answer }]
+            }
+        );
+
+        saveMemory();
+
+    }
+
+    catch (error) {
+
+        loading.innerText =
+            "AAIM ERROR: " + error.message;
+
+        console.error(error);
+
+    }
+
+    finally {
+
+        isThinking = false;
+
+        sendBtn.disabled = false;
+
+        input.disabled = false;
+
+        input.focus();
+
+    }
+
+}
+
+
+// 9. SEND BUTTON
+
+sendBtn.addEventListener("click", askAAIM);
+
+
+// 10. ENTER KEY SUPPORT
+
+input.addEventListener("keydown", function(event) {
+
+    if (event.key === "Enter") {
+
+        event.preventDefault();
+
+        askAAIM();
+
+    }
+
+});
+
+
+// 11. CLEAR MEMORY BUTTON
+
+const clearBtn = document.createElement("button");
+
+clearBtn.innerText = "CLEAR MEMORY";
+
+clearBtn.type = "button";
+
+clearBtn.style.marginTop = "10px";
+
+clearBtn.style.background = "#F87171";
+
+clearBtn.style.color = "#000";
+
+clearBtn.style.width = "100%";
+
+clearBtn.addEventListener("click", function() {
+
+    if (isThinking) return;
+
+    const confirmed = confirm(
+        "Sir, do you want to clear all AAIM conversation memory?"
+    );
+
+    if (!confirmed) return;
+
+    conversation = [];
+
+    localStorage.removeItem(MEMORY_KEY);
+
+    restoreChat();
+
+});
+
+document.querySelector(".input-area")
+    .insertAdjacentElement("afterend", clearBtn);
+
+
+// 12. INITIALIZE AAIM
+
+loadMemory();
+
+restoreChat();
+
+console.log("AAIM AI ENGINE INITIALIZED");
+
+console.log("AAIM MEMORY:", conversation.length, "messages");
+
 
